@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tests TCAE – Banco de temas</title>
+  <style>
+    :root{--pri:#1f6feb;--ok:#2da44e;--err:#d73a49;--mut:#666;--bg:#f6f8fa;--tile:#fff;--border:#e1e4e8}
+    body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Calibri,sans-serif;color:#222}
+    header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--border);padding:10px 14px}
+    header h1{font-size:18px;margin:0}
+    header small{color:var(--mut)}
+    main{padding:12px}
+    .tile{background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 4px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;min-width:260px;flex:1}
+    .btn{display:inline-block;border:none;border-radius:10px;padding:12px 14px;font-weight:600;color:#fff;background:var(--pri);cursor:pointer}
+    .btn.mut{background:#999}
+    .btn.ok{background:var(--ok)}
+    .btn.err{background:var(--err)}
+    .hidden{display:none}
+    .option{border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;cursor:pointer}
+    .option.correct{border-color:var(--ok);background:#e6ffed}
+    .option.wrong{border-color:var(--err);background:#ffeef0}
+    .pill{display:inline-block;padding:4px 8px;background:#eef;border-radius:20px;color:#445;font-size:12px;margin-right:6px}
+    .topic-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .small{font-size:12px;color:#555}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Tests TCAE – Banco de temas</h1>
+    <small>Funciona como app. Guarda fallos en tu móvil. (Primera carga de prueba)</small>
+  </header>
+
+  <main id="home">
+    <div class="tile">
+      <h3>Comprobación rápida</h3>
+      <p>Si ves tarjetas con botones azules debajo, todo está correcto. Pulsa <b>Empezar</b> para probar.</p>
+    </div>
+
+    <div class="tile"><h3>🔵 Tema 1 — Muestras</h3><div class="row" id="g1"></div></div>
+    <div class="tile"><h3>🟣 Tema 2 — Oxigenoterapia</h3><div class="row" id="g2"></div></div>
+    <div class="tile"><h3>🟠 Tema 3 — Paciente quirúrgico</h3><div class="row" id="g3"></div></div>
+    <div class="tile"><h3>🟢 Tema 4 — APS · Comunicación · Trabajo en equipo</h3><div class="row" id="g4"></div></div>
+  </main>
+
+  <main id="test" class="hidden">
+    <div class="tile">
+      <div class="topic-header">
+        <h3 id="tname"></h3>
+        <span class="pill" id="tprog"></span>
+        <button class="btn" onclick="goHome()">Volver</button>
+      </div>
+      <div id="qwrap"></div>
+    </div>
+  </main>
+
+  <script>
+  (function(){
+    // Datos de prueba (mínimos) para comprobar que funciona.
+    // En cuanto activemos Pages y verifiquemos, te cargo el paquete completo con todos tus temas.
+    const PRE = {
+      'Muestras 1': [{
+        q:'Cuando el número de micciones al día es mayor de lo normal, se dice que hay:',
+        options:{a:'Polaquiuria',b:'Poliuria',c:'Disuria',d:'Piuria'}, answer:'a', explain:'Polaquiuria = ↑ frecuencia miccional con volúmenes pequeños.'
+      }],
+      'Oxigenoterapia 1': [{
+        q:'¿Qué fuente suministra oxígeno comprimido?',
+        options:{a:'Gafas nasales',b:'Tienda de oxígeno',c:'Cámara hiperbárica',d:'Bala o bombona de oxígeno'}, answer:'d',
+        explain:'La bombona contiene O₂ comprimido; gafas/tienda son dispositivos de administración.'
+      }]
+    };
+
+    // Render tiles
+    function tiles(id, arr){
+      const g = document.getElementById(id); g.innerHTML='';
+      arr.forEach(name=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `<h3>${name}</h3>
+          <div class="row">
+            <button class="btn" onclick="start('${name}')">Empezar</button>
+            <button class="btn mut" onclick="start('${name}',true)">Repetir falladas guardadas</button>
+          </div>`;
+        g.appendChild(div);
+      });
+    }
+    tiles('g1',['Muestras 1']);
+    tiles('g2',['Oxigenoterapia 1']);
+    tiles('g3',[]);
+    tiles('g4',[]);
+
+    // Estado
+    window.start = function(name){
+      const qs = PRE[name]||[];
+      if(!qs.length){ alert('Aún sin preguntas en este tema (esto es una carga de prueba).'); return; }
+      window.CUR = { name, i:0, qs, failed: new Set(JSON.parse(localStorage.getItem('failed:'+name)||'[]')) };
+      document.getElementById('home').classList.add('hidden');
+      document.getElementById('test').classList.remove('hidden');
+      render();
+    };
+
+    window.goHome = function(){
+      document.getElementById('test').classList.add('hidden');
+      document.getElementById('home').classList.remove('hidden');
+    };
+
+    window.render = function(){
+      const q = CUR.qs[CUR.i];
+      document.getElementById('tname').textContent = CUR.name;
+      document.getElementById('tprog').textContent = (CUR.i+1)+'/'+CUR.qs.length;
+      const w = document.getElementById('qwrap'); w.innerHTML='';
+      const h = document.createElement('div'); h.innerHTML='<h3>'+q.q+'</h3>'; w.appendChild(h);
+      ['a','b','c','d'].forEach(l=>{
+        const d = document.createElement('div'); d.className='option'; d.innerHTML='<b>'+l+')</b> '+(q.options[l]||'');
+        d.onclick = ()=>{
+          const opts = Array.from(document.querySelectorAll('.option'));
+          opts.forEach(o=>o.onclick=null);
+          if(l===q.answer){ d.classList.add('correct'); }
+          else{
+            d.classList.add('wrong');
+            CUR.failed.add(CUR.i);
+            localStorage.setItem('failed:'+CUR.name, JSON.stringify(Array.from(CUR.failed)));
+            if(q.explain){
+              const ex = document.createElement('div'); ex.style.marginTop='8px';
+              ex.innerHTML = '<div class="small" style="background:#fff8e1;padding:10px;border-left:4px solid #ffb300;border-radius:6px"><b>Explicación:</b> '+q.explain+'</div>';
+              w.appendChild(ex);
+            }
+          }
+        };
+        w.appendChild(d);
+      });
+    };
+  })();
+  </script>
+</body>
+</html>      arr.forEach(name=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `<h3>${name}</h3>
+          <div class="row">
+            <button class="btn" onclick="start('${name}')">Empezar</button>
+            <button class="btn mut" onclick="start('${name}',true)">Repetir falladas guardadas</button>
+          </div>`;
+        g.appendChild(div);
+      });
+    }
+    tiles('g1',['Muestras 1']);
+    tiles('g2',['Oxigenoterapia 1']);
+    tiles('g3',[]);
+    tiles('g4',[]);
+
+    // Estado
+    window.start = function(name){
+      const qs = PRE[name]||[];
+      if(!qs.length){ alert('Aún sin preguntas en este tema (esto es una carga de prueba).'); return; }
+      window.CUR = { name, i:0, qs, failed: new Set(JSON.parse(localStorage.getItem('failed:'+name)||'[]')) };
+      document.getElementById('home').classList.add('hidden');
+      document.getElementById('test').classList.remove('hidden');
+      render();
+    };
+
+    window.goHome = function(){
+      document.getElementById('test').classList.add('hidden');
+      document.getElementById('home').classList.remove('hidden');
+    };
+
+    window.render = function(){
+      const q = CUR.qs[CUR.i];
+      document.getElementById('tname').textContent = CUR.name;
+      document.getElementById('tprog').textContent = (CUR.i+1)+'/'+CUR.qs.length;
+      const w = document.getElementById('qwrap'); w.innerHTML='';
+      const h = document.createElement('div'); h.innerHTML='<h3>'+q.q+'</h3>'; w.appendChild(h);
+      ['a','b','c','d'].forEach(l=>{
+        const d = document.createElement('div'); d.className='option'; d.innerHTML='<b>'+l+')</b> '+(q.options[l]||'');
+        d.onclick = ()=>{
+          const opts = Array.from(document.querySelectorAll('.option'));
+          opts.forEach(o=>o.onclick=null);
+          if(l===q.answer){ d.classList.add('correct'); }
+          else{
+            d.classList.add('wrong');
+            CUR.failed.add(CUR.i);
+            localStorage.setItem('failed:'+CUR.name, JSON.stringify(Array.from(CUR.failed)));
+            if(q.explain){
+              const ex = document.createElement('div'); ex.style.marginTop='8px';
+              ex.innerHTML = '<div class="small" style="background:#fff8e1;padding:10px;border-left:4px solid #ffb300;border-radius:6px"><b>Explicación:</b> '+q.explain+'</div>';
+              w.appendChild(ex);
+            }
+          }
+        };
+        w.appendChild(d);
+      });
+    };
+  })();
+  </script>
+</body>
+</html>
