@@ -6,192 +6,330 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tests TCAE – Banco de temas</title>
   <style>
-    :root{--pri:#1f6feb;--ok:#2da44e;--err:#d73a49;--mut:#666;--bg:#f6f8fa;--tile:#fff;--border:#e1e4e8}
-    body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Calibri,sans-serif;color:#222}
+    :root{
+      --pri:#1f6feb; --ok:#2da44e; --err:#d73a49; --mut:#666; --bg:#f6f8fa;
+      --tile:#fff; --border:#e1e4e8;
+    }
+    html,body{margin:0;padding:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Calibri,sans-serif;color:#222}
     header{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--border);padding:10px 14px}
     header h1{font-size:18px;margin:0}
     header small{color:var(--mut)}
     main{padding:12px}
-    .tile{background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 4px}
-    .row{display:flex;gap:10px;flex-wrap:wrap}
-    .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;min-width:260px;flex:1}
+    .section-title{margin:18px 4px 8px;font-weight:700}
+    .tile{background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 4px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    .tile h3{margin:0 0 6px;font-size:16px}
+    .tile .meta{color:var(--mut);font-size:13px;margin-bottom:8px}
     .btn{display:inline-block;border:none;border-radius:10px;padding:12px 14px;font-weight:600;color:#fff;background:var(--pri);cursor:pointer}
     .btn.mut{background:#999}
+    .btn.sec{background:#444}
     .btn.ok{background:var(--ok)}
     .btn.err{background:var(--err)}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px;min-width:260px;flex:1}
+    .controls{position:sticky;bottom:0;background:rgba(255,255,255,.9);padding:8px;border-top:1px solid var(--border)}
     .hidden{display:none}
+    label{display:block;font-weight:600;margin:8px 0 6px}
+    textarea{width:100%;min-height:200px;border:1px solid var(--border);border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace}
+    input[type=text]{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px}
     .option{border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;cursor:pointer}
     .option.correct{border-color:var(--ok);background:#e6ffed}
     .option.wrong{border-color:var(--err);background:#ffeef0}
+    .explain{color:#333;background:#fff8e1;border-left:4px solid #ffb300;padding:10px;border-radius:6px;margin-top:8px}
     .pill{display:inline-block;padding:4px 8px;background:#eef;border-radius:20px;color:#445;font-size:12px;margin-right:6px}
-    .topic-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
     .small{font-size:12px;color:#555}
+    .topic-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   </style>
 </head>
 <body>
   <header>
     <h1>Tests TCAE – Banco de temas</h1>
-    <small>Funciona como app. Guarda fallos en tu móvil. (Primera carga de prueba)</small>
+    <small>Guarda fallos en tu dispositivo (localStorage). App instalable. Últ. actualización: Constantes vitales.</small>
   </header>
 
-  <main id="home">
-    <div class="tile">
-      <h3>Comprobación rápida</h3>
-      <p>Si ves tarjetas con botones azules debajo, todo está correcto. Pulsa <b>Empezar</b> para probar.</p>
-    </div>
-
-    <div class="tile"><h3>🔵 Tema 1 — Muestras</h3><div class="row" id="g1"></div></div>
-    <div class="tile"><h3>🟣 Tema 2 — Oxigenoterapia</h3><div class="row" id="g2"></div></div>
-    <div class="tile"><h3>🟠 Tema 3 — Paciente quirúrgico</h3><div class="row" id="g3"></div></div>
-    <div class="tile"><h3>🟢 Tema 4 — APS · Comunicación · Trabajo en equipo</h3><div class="row" id="g4"></div></div>
-  </main>
-
-  <main id="test" class="hidden">
+  <!-- Pantalla de inicio: Importador + Tiles por temas -->
+  <main id="screen-home">
     <div class="tile">
       <div class="topic-header">
-        <h3 id="tname"></h3>
-        <span class="pill" id="tprog"></span>
-        <button class="btn" onclick="goHome()">Volver</button>
+        <h3>Importar nuevo tema (pegar preguntas + respuestas + aclaraciones)</h3>
+        <span class="pill">Pega el bloque tal como te lo han dado</span>
+      </div>
+      <div class="row">
+        <div class="card" style="flex:1 1 380px;min-width:320px">
+          <label>Nombre del tema</label>
+          <input type="text" id="import-name" placeholder="p.ej. Constantes vitales 1" />
+          <label>Contenido del test</label>
+          <textarea id="import-text" placeholder="Pega aquí el texto con las preguntas (1. ...), el bloque de 'Respuestas ...' (1-a, 2-b, ...), y las aclaraciones (líneas que empiecen por el número, p.ej. '31: ...')"></textarea>
+          <div class="small" style="margin-top:8px">
+            Formatos admitidos: opciones como "a.", "a)", "a:". Respuestas tipo "1-a". Aclaraciones al final "número: texto".
+          </div>
+          <div style="margin-top:10px">
+            <button class="btn" onclick="importTopic()">Importar tema</button>
+            <button class="btn mut" onclick="samplePaste()">Pegar ejemplo</button>
+          </div>
+        </div>
+        <div class="card" style="flex:1 1 300px;min-width:260px">
+          <h3 style="margin-top:0">Temas disponibles (guardados)</h3>
+          <div id="topic-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Tu estructura (por temas)</div>
+
+    <!-- Grupo: Constantes vitales -->
+    <div class="tile">
+      <h3>🟠 Constantes vitales</h3>
+      <div class="row" id="tiles-constantes"></div>
+    </div>
+
+    <!-- Puedes añadir otros grupos si quieres -->
+    <div class="tile">
+      <h3>🔵 Tema 1 — Muestras</h3>
+      <div class="row" id="tiles-muestras"></div>
+    </div>
+    <div class="tile">
+      <h3>🟣 Tema 2 — Oxigenoterapia</h3>
+      <div class="row" id="tiles-oxi"></div>
+    </div>
+    <div class="tile">
+      <h3>🟠 Tema 3 — Paciente quirúrgico</h3>
+      <div class="row" id="tiles-quir"></div>
+    </div>
+    <div class="tile">
+      <h3>🟢 Tema 4 — APS · Comunicación · Trabajo en equipo</h3>
+      <div class="row" id="tiles-aps"></div>
+    </div>
+  </main>
+
+  <!-- Pantalla de test -->
+  <main id="screen-test" class="hidden">
+    <div class="tile">
+      <div class="topic-header">
+        <h3 id="test-title">Tema</h3>
+        <span class="pill" id="test-progress">1/10</span>
+        <button class="btn sec" onclick="goHome()">Volver</button>
       </div>
       <div id="qwrap"></div>
+    </div>
+    <div class="controls">
+      <button class="btn" onclick="prevQ()">⟵ Anterior</button>
+      <button class="btn" onclick="nextQ()">Siguiente ⟶</button>
+      <button class="btn ok" onclick="finishTest()">Terminar</button>
     </div>
   </main>
 
   <script>
-  (function(){
-    // Datos de prueba (mínimos) para comprobar que funciona.
-    // En cuanto activemos Pages y verifiquemos, te cargo el paquete completo con todos tus temas.
-    const PRE = {
-      'Muestras 1': [{
-        q:'Cuando el número de micciones al día es mayor de lo normal, se dice que hay:',
-        options:{a:'Polaquiuria',b:'Poliuria',c:'Disuria',d:'Piuria'}, answer:'a', explain:'Polaquiuria = ↑ frecuencia miccional con volúmenes pequeños.'
-      }],
-      'Oxigenoterapia 1': [{
-        q:'¿Qué fuente suministra oxígeno comprimido?',
-        options:{a:'Gafas nasales',b:'Tienda de oxígeno',c:'Cámara hiperbárica',d:'Bala o bombona de oxígeno'}, answer:'d',
-        explain:'La bombona contiene O₂ comprimido; gafas/tienda son dispositivos de administración.'
-      }]
+    // Utilidades de almacenamiento
+    const ls = {
+      get:(k, def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}},
+      set:(k,v)=>localStorage.setItem(k, JSON.stringify(v))
+    };
+    const fmt = s => (s||'').replace(/\s+/g,' ').trim();
+
+    // Estado de test
+    let CURRENT = {topicId:null, name:null, questions:[], order:[], idx:0, mode:'all', failedSet:new Set()};
+
+    // Estructura de las tarjetas por grupo
+    const STRUCT = {
+      'Constantes vitales': ['Constantes vitales 1','Constantes vitales 2'],
+      'Tema 1 — Muestras': ['Muestras 1','Muestras 2','Muestras Madrid 1','Muestras Madrid 2'],
+      'Tema 2 — Oxigenoterapia': ['Oxigenoterapia 1','Oxigenoterapia 2'],
+      'Tema 3 — Paciente quirúrgico': ['Paciente quirúrgico 1','Paciente quirúrgico 2'],
+      'Tema 4 — APS · Comunicación · Trabajo en equipo': ['APS 1','APS 2','APS 3','APS 4']
     };
 
-    // Render tiles
-    function tiles(id, arr){
-      const g = document.getElementById(id); g.innerHTML='';
-      arr.forEach(name=>{
-        const div = document.createElement('div'); div.className='card';
-        div.innerHTML = `<h3>${name}</h3>
+    function initTiles(){
+      buildGroup('tiles-constantes', STRUCT['Constantes vitales']);
+      buildGroup('tiles-muestras', STRUCT['Tema 1 — Muestras']);
+      buildGroup('tiles-oxi', STRUCT['Tema 2 — Oxigenoterapia']);
+      buildGroup('tiles-quir', STRUCT['Tema 3 — Paciente quirúrgico']);
+      buildGroup('tiles-aps', STRUCT['Tema 4 — APS · Comunicación · Trabajo en equipo']);
+      renderTopicList();
+    }
+    function buildGroup(containerId, names){
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      names.forEach(name=>{
+        const id = name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+        const qs = ls.get('q:'+id, []);
+        const failed = ls.get('failed:'+id, []);
+        const tile = document.createElement('div');
+        tile.className = 'card';
+        tile.innerHTML = `<h3>${name}</h3>
+          <div class="meta">${qs.length? (qs.length+" preguntas") : "Aún sin importar"}</div>
           <div class="row">
-            <button class="btn" onclick="start('${name}')">Empezar</button>
-            <button class="btn mut" onclick="start('${name}',true)">Repetir falladas guardadas</button>
+            <button class="btn" onclick="startTest('${id}','${name}','all')">Empezar</button>
+            <button class="btn mut" onclick="startTest('${id}','${name}','failed')">Repetir falladas guardadas</button>
           </div>`;
-        g.appendChild(div);
+        el.appendChild(tile);
       });
     }
-    tiles('g1',['Muestras 1']);
-    tiles('g2',['Oxigenoterapia 1']);
-    tiles('g3',[]);
-    tiles('g4',[]);
-
-    // Estado
-    window.start = function(name){
-      const qs = PRE[name]||[];
-      if(!qs.length){ alert('Aún sin preguntas en este tema (esto es una carga de prueba).'); return; }
-      window.CUR = { name, i:0, qs, failed: new Set(JSON.parse(localStorage.getItem('failed:'+name)||'[]')) };
-      document.getElementById('home').classList.add('hidden');
-      document.getElementById('test').classList.remove('hidden');
-      render();
-    };
-
-    window.goHome = function(){
-      document.getElementById('test').classList.add('hidden');
-      document.getElementById('home').classList.remove('hidden');
-    };
-
-    window.render = function(){
-      const q = CUR.qs[CUR.i];
-      document.getElementById('tname').textContent = CUR.name;
-      document.getElementById('tprog').textContent = (CUR.i+1)+'/'+CUR.qs.length;
-      const w = document.getElementById('qwrap'); w.innerHTML='';
-      const h = document.createElement('div'); h.innerHTML='<h3>'+q.q+'</h3>'; w.appendChild(h);
-      ['a','b','c','d'].forEach(l=>{
-        const d = document.createElement('div'); d.className='option'; d.innerHTML='<b>'+l+')</b> '+(q.options[l]||'');
-        d.onclick = ()=>{
-          const opts = Array.from(document.querySelectorAll('.option'));
-          opts.forEach(o=>o.onclick=null);
-          if(l===q.answer){ d.classList.add('correct'); }
-          else{
-            d.classList.add('wrong');
-            CUR.failed.add(CUR.i);
-            localStorage.setItem('failed:'+CUR.name, JSON.stringify(Array.from(CUR.failed)));
-            if(q.explain){
-              const ex = document.createElement('div'); ex.style.marginTop='8px';
-              ex.innerHTML = '<div class="small" style="background:#fff8e1;padding:10px;border-left:4px solid #ffb300;border-radius:6px"><b>Explicación:</b> '+q.explain+'</div>';
-              w.appendChild(ex);
-            }
-          }
-        };
-        w.appendChild(d);
-      });
-    };
-  })();
-  </script>
-</body>
-</html>      arr.forEach(name=>{
-        const div = document.createElement('div'); div.className='card';
-        div.innerHTML = `<h3>${name}</h3>
-          <div class="row">
-            <button class="btn" onclick="start('${name}')">Empezar</button>
-            <button class="btn mut" onclick="start('${name}',true)">Repetir falladas guardadas</button>
-          </div>`;
-        g.appendChild(div);
+    function renderTopicList(){
+      const el = document.getElementById('topic-list');
+      const topics = ls.get('topics', []);
+      el.innerHTML = topics.length? '' : '<div class="small">Aún no has importado temas. Usa el panel de la izquierda.</div>';
+      topics.forEach(t=>{
+        const failed = ls.get('failed:'+t.id, []);
+        const div = document.createElement('div');
+        div.className = 'small';
+        div.innerHTML = `• ${t.name} <span class="pill">${t.count} preguntas</span> <span class="pill">falladas: ${failed.length}</span>`;
+        el.appendChild(div);
       });
     }
-    tiles('g1',['Muestras 1']);
-    tiles('g2',['Oxigenoterapia 1']);
-    tiles('g3',[]);
-    tiles('g4',[]);
 
-    // Estado
-    window.start = function(name){
-      const qs = PRE[name]||[];
-      if(!qs.length){ alert('Aún sin preguntas en este tema (esto es una carga de prueba).'); return; }
-      window.CUR = { name, i:0, qs, failed: new Set(JSON.parse(localStorage.getItem('failed:'+name)||'[]')) };
-      document.getElementById('home').classList.add('hidden');
-      document.getElementById('test').classList.remove('hidden');
-      render();
-    };
+    // Navegación
+    function goHome(){
+      document.getElementById('screen-test').classList.add('hidden');
+      document.getElementById('screen-home').classList.remove('hidden');
+      initTiles();
+    }
 
-    window.goHome = function(){
-      document.getElementById('test').classList.add('hidden');
-      document.getElementById('home').classList.remove('hidden');
-    };
-
-    window.render = function(){
-      const q = CUR.qs[CUR.i];
-      document.getElementById('tname').textContent = CUR.name;
-      document.getElementById('tprog').textContent = (CUR.i+1)+'/'+CUR.qs.length;
-      const w = document.getElementById('qwrap'); w.innerHTML='';
-      const h = document.createElement('div'); h.innerHTML='<h3>'+q.q+'</h3>'; w.appendChild(h);
-      ['a','b','c','d'].forEach(l=>{
-        const d = document.createElement('div'); d.className='option'; d.innerHTML='<b>'+l+')</b> '+(q.options[l]||'');
-        d.onclick = ()=>{
-          const opts = Array.from(document.querySelectorAll('.option'));
-          opts.forEach(o=>o.onclick=null);
-          if(l===q.answer){ d.classList.add('correct'); }
-          else{
-            d.classList.add('wrong');
-            CUR.failed.add(CUR.i);
-            localStorage.setItem('failed:'+CUR.name, JSON.stringify(Array.from(CUR.failed)));
-            if(q.explain){
-              const ex = document.createElement('div'); ex.style.marginTop='8px';
-              ex.innerHTML = '<div class="small" style="background:#fff8e1;padding:10px;border-left:4px solid #ffb300;border-radius:6px"><b>Explicación:</b> '+q.explain+'</div>';
-              w.appendChild(ex);
-            }
-          }
-        };
-        w.appendChild(d);
+    // Iniciar test
+    function startTest(id,name,mode){
+      const all = ls.get('q:'+id, []);
+      let set = all.map((_,i)=>i);
+      if(mode==='failed'){
+        const f = new Set(ls.get('failed:'+id, []));
+        set = [...f];
+        if(set.length===0){alert('No tienes falladas guardadas en este tema');return}
+      }
+      if(set.length===0){
+        alert('Este tema aún no está importado. Usa "Importar tema" para pegar el bloque (preguntas + respuestas + aclaraciones).');
+        return;
+      }
+      CURRENT = {topicId:id, name, questions:all, order:shuffle(set), idx:0, mode, failedSet:new Set(ls.get('failed:'+id, []))};
+      document.getElementById('screen-home').classList.add('hidden');
+      document.getElementById('screen-test').classList.remove('hidden');
+      document.getElementById('test-title').textContent = name + (mode==='failed'?' (repaso de fallos)':'');
+      renderQ();
+    }
+    function shuffle(a){
+      const b = a.slice();
+      for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j]]}
+      return b;
+    }
+    function renderQ(){
+      const i = CURRENT.order[CURRENT.idx];
+      const q = CURRENT.questions[i];
+      document.getElementById('test-progress').textContent = (CURRENT.idx+1)+'/'+CURRENT.order.length;
+      const wrap = document.getElementById('qwrap');
+      wrap.innerHTML = '';
+      const h = document.createElement('div');
+      h.innerHTML = `<div class="small">Pregunta ${(CURRENT.idx+1)} de ${CURRENT.order.length}</div><h3 style="margin:6px 0">${escapeHTML(q.q)}</h3>`;
+      wrap.appendChild(h);
+      ['a','b','c','d'].forEach(letter=>{
+        const optText = q.options[letter]||'';
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.innerHTML = `<b>${letter})</b> ${escapeHTML(optText)}`;
+        div.onclick = ()=>check(letter, q.answer, i, div, q);
+        wrap.appendChild(div);
       });
-    };
-  })();
+    }
+    function escapeHTML(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+    function check(sel, ans, idx, div, q){
+      const options = Array.from(document.querySelectorAll('.option'));
+      options.forEach(o=>o.onclick=null);
+      options.forEach(o=>o.classList.add('mut'));
+      if(sel===ans){
+        div.classList.add('correct');
+      }else{
+        div.classList.add('wrong');
+        CURRENT.failedSet.add(idx);
+        ls.set('failed:'+CURRENT.topicId, Array.from(CURRENT.failedSet));
+        if(q.explain){
+          const ex = document.createElement('div');
+          ex.className='explain';
+          ex.innerHTML = `<b>Explicación:</b> ${escapeHTML(q.explain)}`;
+          document.getElementById('qwrap').appendChild(ex);
+        }
+      }
+    }
+    function prevQ(){ CURRENT.idx = Math.max(0, CURRENT.idx-1); renderQ(); }
+    function nextQ(){ CURRENT.idx = Math.min(CURRENT.order.length-1, CURRENT.idx+1); renderQ(); }
+    function finishTest(){ alert('Test finalizado. Puedes volver y repetir falladas guardadas.'); goHome(); }
+
+    // Importador (pega bloque con preguntas+respuestas+aclaraciones)
+    function importTopic(){
+      const name = fmt(document.getElementById('import-name').value);
+      const raw = document.getElementById('import-text').value;
+      if(!name||!raw){alert('Falta nombre o contenido');return}
+      const id = name.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+      const parsed = parseQA(raw);
+      if(parsed.questions.length===0){alert('No se detectaron preguntas. Revisa el formato.');return}
+      const qs = parsed.questions.map((q,idx)=>{
+        const ans = parsed.answers[q.num]; // por número real
+        return {
+          q: q.text,
+          options: q.opts,
+          answer: ans||'a',
+          explain: parsed.explains[q.num]||''
+        }
+      }).filter(q=>q.options && Object.keys(q.options).length>=2);
+      ls.set('q:'+id, qs);
+      const topics = ls.get('topics', []);
+      const exists = topics.find(t=>t.id===id);
+      if(exists){exists.count = qs.length; exists.name = name}
+      else topics.push({id,name,count:qs.length});
+      ls.set('topics', topics);
+      alert(`Importado: ${name} ( ${qs.length} preguntas )`);
+      document.getElementById('import-name').value='';
+      document.getElementById('import-text').value='';
+      goHome();
+    }
+
+    // Parser tolerante (preguntas, respuestas, aclaraciones)
+    function parseQA(raw){
+      const text = raw.replace(/\r/g,'');
+      const idxR = text.toLowerCase().indexOf('respuestas');
+      let qPart = text, rPart='';
+      if(idxR>=0){ qPart = text.slice(0, idxR); rPart = text.slice(idxR); }
+      const lines = qPart.split('\n').map(l=>l.trim());
+      const questions = [];
+      let i=0;
+      while(i<lines.length){
+        const m = lines[i].match(/^\s*(\d{1,3})[).\-]*\s*(.*)$/);
+        if(m){
+          const num = parseInt(m[1],10);
+          const textQ = m[2].trim();
+          const opts = {};
+          let j=i+1, found=0;
+          while(j<lines.length && found<4){
+            const om = lines[j].match(/^\s*([abcdABCD])[).:\-]\s*(.*)$/);
+            if(om){
+              opts[om[1].toLowerCase()] = om[2].trim();
+              found++;
+            }
+            j++;
+          }
+          questions.push({num, text:textQ, opts});
+          i=j; continue;
+        }
+        i++;
+      }
+      const answers = {}; const explains = {};
+      if(rPart){
+        const rLines = rPart.split('\n').map(l=>l.trim()).filter(l=>l);
+        rLines.forEach(l=>{
+          const rm = l.match(/^\s*(\d{1,3})\s*[-–:]\s*([abcdABCD])\s*$/);
+          if(rm){ answers[parseInt(rm[1],10)] = rm[2].toLowerCase(); }
+          else{
+            const em = l.match(/^\s*(\d{1,3})[).:\-]\s*(.+)$/);
+            if(em){ explains[parseInt(em[1],10)] = em[2].trim(); }
+          }
+        });
+      }
+      return {questions, answers, explains};
+    }
+
+    // Ejemplo mínimo de pegado
+    function samplePaste(){
+      document.getElementById('import-name').value = 'Constantes vitales 1';
+      document.getElementById('import-text').value = `Constantes vitales.  1.\n\n1.  Ejemplo de pregunta:\n a. Opción A\n b. Opción B\n c. Opción C\n d. Opción D\n\nRespuestas Constantes vitales.  1\n\n1-b\n\n1. Aclaración opcional ligada a la pregunta 1.`;
+    }
+
+    // Inicio
+    initTiles();
   </script>
 </body>
-  </html>
+</html>
